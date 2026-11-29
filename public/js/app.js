@@ -13,10 +13,13 @@ import { renderCreators, renderPerson, renderSupporters } from './views/people.j
 import { renderRelease, renderReleases } from './views/events.js';
 import { renderSearch } from './views/search.js';
 
+import { renderTrending } from './views/trending.js';
+
 const main = document.getElementById('main');
 
 const ROUTES = [
   [/^\/?$/, 'home', () => renderHome(main)],
+  [/^\/trending$/, 'trending', (m, q) => renderTrending(main, q)],
   [/^\/search$/, 'search', (m, q) => renderSearch(main, q)],
   [/^\/(events|releases)$/, 'events', (m, q) => renderReleases(main, q)],
   [/^\/(?:event|release)\/(.+)$/, 'events', (m) => renderRelease(main, decodeURIComponent(m[1]))],

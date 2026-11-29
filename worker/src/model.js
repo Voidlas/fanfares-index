@@ -149,6 +149,7 @@ export function buildModel(eventRows, verifiedRows) {
   const profiles = new Map();
   const wallets = new Map();
   const followLists = [];
+  const latestFollows = new Map();
 
   for (const row of eventRows) {
     index.push({ id: row.id, kind: row.kind, pubkey: row.pubkey, createdAt: row.created_at, role: row.role });
@@ -160,7 +161,14 @@ export function buildModel(eventRows, verifiedRows) {
     else if (row.role === 'comment' || row.role === 'reaction' || row.role === 'repost') engagementEvents.push({ ev, role: row.role });
     else if (row.role === 'profile') profiles.set(ev.pubkey, { ...parseProfile(ev), createdAt: ev.created_at });
     else if (row.role === 'wallet') wallets.set(ev.pubkey, { mints: (ev.tags || []).filter((t) => t[0] === 'mint' && t[1]).map((t) => t[1]), createdAt: ev.created_at });
-    else if (row.role === 'follows') followLists.push({ follower: ev.pubkey, followees: (ev.tags || []).filter((t) => t[0] === 'p').map((t) => t[1]) });
+    else if (row.role === 'follows') {
+      const followees = (ev.tags || []).filter((t) => t[0] === 'p').map((t) => t[1]);
+      followLists.push({ follower: ev.pubkey, followees });
+      const current = latestFollows.get(ev.pubkey);
+      if (!current || ev.created_at > current.at || (ev.created_at === current.at && ev.id < current.id)) {
+        latestFollows.set(ev.pubkey, { at: ev.created_at, id: ev.id, followees });
+      }
+    }
   }
   index.sort((a, b) => b.createdAt - a.createdAt);
 
@@ -180,6 +188,7 @@ export function buildModel(eventRows, verifiedRows) {
   }
 
   const engagement = new Map();
+  const discussion = [];
   const comments = [];
   const engagementAuthors = [];
   for (const { ev, role } of engagementEvents) {
@@ -190,6 +199,7 @@ export function buildModel(eventRows, verifiedRows) {
       counts[{ comment: 'comments', reaction: 'reactions', repost: 'reposts' }[role]]++;
       engagement.set(address, counts);
     }
+    if (role === 'comment' || role === 'repost') discussion.push({ author: ev.pubkey, at: ev.created_at, addresses });
     if (role === 'comment') comments.push({ id: ev.id, pubkey: ev.pubkey, createdAt: ev.created_at, text: (ev.content || '').slice(0, 2000), addresses });
   }
   for (const { ev } of paymentEvents) if (ev.kind === 9321) engagementAuthors.push(ev.pubkey);
@@ -215,6 +225,9 @@ export function buildModel(eventRows, verifiedRows) {
   const commentsByAddress = new Map();
   for (const c of comments) for (const a of c.addresses) push(commentsByAddress, a, c);
 
+  const followGraph = new Map([...latestFollows].map(([key, { followees }]) => [
+    key, new Set(followees.filter((target) => target !== key && /^[a-f0-9]{64}$/.test(target)))
+  ]));
   const targets = new Set([...contents.keys(), ...idToAddress.keys()]);
   return {
     builtAt: Math.floor(Date.now() / 1000),
@@ -232,6 +245,8 @@ export function buildModel(eventRows, verifiedRows) {
     comments,
     commentsByAddress,
     engagement,
+    discussion,
+    followGraph,
     profiles,
     wallets,
     followers,

@@ -6,6 +6,8 @@
  * row precomputed, and this module only filters, sorts and pages them,
  * with the same rules as worker/src/queries.js.
  */
+import { rankTrending } from './trending.js';
+
 const BASE = 'api/v1';
 const PERIODS = new Set(['today', 'week', 'month', 'year']);
 /** Rolling windows the insights files are published for (snapshot/insights.mjs). */
@@ -155,6 +157,18 @@ async function sync() {
  */
 export async function staticGet(path, params) {
   let m;
+  if (path === '/api/trending') {
+    const key = params.pubkey;
+    if (key && !/^[a-f0-9]{64}$/.test(key)) throw Object.assign(new Error('Invalid Nostr pubkey'), { status: 400 });
+    const [snapshot, network] = await Promise.all([
+      load('trending/index.json'),
+      key ? load(`trending/network/${key}.json`).catch((error) => {
+        if (error.status === 404) return null;
+        throw error;
+      }) : null
+    ]);
+    return rankTrending(snapshot, params, network);
+  }
   if (path === '/api/overview') return load(`overview${listParams(params).includeTest ? '.test' : ''}.json`);
   if (path === '/api/releases') return releases(params);
   if ((m = path.match(/^\/api\/releases\/(.+)$/))) return release(decodeURIComponent(m[1]));

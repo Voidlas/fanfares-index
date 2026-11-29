@@ -31,6 +31,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { buildModel } from '../worker/src/model.js';
+import { buildTrending, trendingNetwork } from '../worker/src/trending.js';
 import * as Q from '../worker/src/queries.js';
 import { DEFAULT_INSIGHT_PERIOD, insightsByPeriod } from './insights.mjs';
 
@@ -84,6 +85,16 @@ function put(rel, body) {
 const lower = (...parts) => parts.flat().filter(Boolean).join('\n').toLowerCase();
 const suffix = (includeTest) => (includeTest ? '.test' : '');
 const periodArg = (p) => (p === 'all' ? '' : p);
+
+const trending = buildTrending(model, builtAt);
+put('trending/index.json', trending);
+const creators = trending.creators.map(({ id }) => id);
+for (const key of model.followGraph.keys()) {
+  if (/^[a-f0-9]{64}$/.test(key)) {
+    const network = trendingNetwork(model.followGraph, key, creators);
+    put(`trending/network/${key}.json`, network);
+  }
+}
 
 // Overview and activity: one variant with and one without test releases.
 for (const includeTest of [false, true]) {

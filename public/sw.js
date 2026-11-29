@@ -13,7 +13,7 @@ const SHELL = [
   'js/app.js', 'js/api.js', 'js/static-api.js', 'js/ui.js', 'js/nostr.js', 'js/player.js', 'js/charts.js',
   'js/insights-ui.js', 'js/sync-status.js', 'js/live-relays.js',
   'js/views/home.js', 'js/views/events.js', 'js/views/people.js', 'js/views/insights.js', 'js/views/live.js',
-  'js/views/feed.js', 'js/views/search.js'
+  'js/views/feed.js', 'js/views/search.js', 'js/trending.js', 'js/views/trending.js'
 ];
 
 self.addEventListener('install', (e) => {

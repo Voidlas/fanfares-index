@@ -3,6 +3,8 @@
  * paths, parameters and JSON as the Node server (server.js), so the
  * explorer UI and any API consumer work against either backend.
  */
+import { buildTrending, trendingNetwork } from './trending.js';
+import { rankTrending } from '../../public/js/trending.js';
 import * as Q from './queries.js';
 
 /** JSON response with optional browser caching for read endpoints. */
@@ -39,6 +41,14 @@ function listParams(p) {
 
 /** [pattern, handler(params, match, model, store)] for GET /api/*. */
 const ROUTES = [
+  [/^\/api\/trending$/, (p, m, model) => {
+    const supplied = p.get('pubkey');
+    const viewer = hex64(supplied);
+    if (supplied && !viewer) return json(400, { error: 'Supply a 64-character lowercase Nostr pubkey.' });
+    const snapshot = buildTrending(model, model.builtAt);
+    const network = viewer ? trendingNetwork(model.followGraph, viewer, snapshot.creators.map(({ id }) => id)) : null;
+    return json(200, rankTrending(snapshot, Object.fromEntries(p), network), 60);
+  }],
   [/^\/api\/overview$/, (p, m, model) => json(200, Q.overview(model, listParams(p)), 30)],
   [/^\/api\/releases$/, (p, m, model) => json(200, Q.listReleases(model, {
     ...listParams(p), kind: int(p, 'kind', undefined), creator: hex64(p.get('creator'))

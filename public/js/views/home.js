@@ -60,7 +60,7 @@ export async function renderHome(main) {
 
     <section class="section" id="top">
       <div class="section-head top-head"><h2 id="top-title">Top on Fanfares</h2>
-        <div class="top-tools"><div class="top-sort" id="top-sort"></div><div class="top-frame" id="frame-b"></div></div>
+        <div class="top-tools"><a class="more" href="#/trending">Trending</a><div class="top-sort" id="top-sort"></div><div class="top-frame" id="frame-b"></div></div>
         <div class="board-tabs" id="board-tabs"></div></div>
       <div class="boards" id="boards" data-show="events">
         <div class="board" data-board="events"><h3 class="board-title"><span id="t-events">Top-earning events</span><a class="more" id="more-releases">View all</a></h3><div class="rows" id="top-releases">${skeleton(250)}</div></div>

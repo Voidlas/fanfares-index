@@ -51,6 +51,24 @@ snapshot/          static site build, archive re-seed, parity check, wrangler co
 .github/workflows/ scheduled crawl + static deploy
 ```
 
+## Trending API
+
+The Cloudflare Worker exposes a ranked list at:
+
+```text
+GET /api/trending?period=7d&kind=creators&metric=sats&limit=10
+```
+
+- `period`: `24h`, `7d`, `30d`, or `1y`
+- `kind`: `creators` or `events`
+- `metric`: `sats`, `supporters`, `purchases`, `conversation`, or `momentum`
+- `limit`: 1–50, default 10
+- `pubkey`: optional lowercase hexadecimal Nostr public key for ranking with its indexed public follow list
+
+The response includes the snapshot cutoff (`asOf`, Unix seconds), the total qualifying in-window entries (`activeCount`), and ranked `items`. Fallback entries have `earlier: true` and carry their last relevant activity timestamp in `latestAt`. Personalized entries include `direct` and `via` to explain the follow signal.
+
+Static hosts publish the metrics at `api/v1/trending/index.json` and the public follow signals at `api/v1/trending/network/<pubkey>.json`. The static explorer ranks those files in the browser.
+
 ## Static snapshot
 
 A second way to publish the index: GitHub Actions crawls Nostr on a schedule and
